@@ -11,16 +11,23 @@ public class GameViewModel {
     private DB db;
     private DefaultTableModel tableModel;
 
+    // Objek-objek game
     private PlayerCharacter player;
     private List<SkillBall> balls;
     private Lasso lasso;
 
+    // Status Game
     private String currentUsername;
     private int score = 0;
     private int count = 0;
     private boolean gameRunning = false;
     private final int gameWidth;
     private final int gameHeight;
+
+    // Fitur Time Trial
+    private static final int TIME_LIMIT = 60; // Batas waktu 60 detik
+    private long startTime;
+    private int timeLeft;
 
     public GameViewModel(int gameWidth, int gameHeight) {
         this.gameWidth = gameWidth;
@@ -30,7 +37,14 @@ public class GameViewModel {
         } catch (Exception e) {
             e.printStackTrace();
         }
-        this.tableModel = new DefaultTableModel(new String[] { "Username", "Score", "Count" }, 0);
+
+        this.tableModel = new DefaultTableModel(new String[] { "Username", "Score", "Count" }, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+
         this.balls = new ArrayList<>();
         this.lasso = new Lasso();
         this.player = new PlayerCharacter(gameWidth / 2, gameHeight / 2);
@@ -40,25 +54,46 @@ public class GameViewModel {
         if (!gameRunning)
             return;
 
+        updateTimer();
         player.update();
         lasso.setStart(player.getX() + player.getWidth() / 2, player.getY() + player.getHeight() / 2);
         lasso.update();
-
         updateBalls();
-        checkCollisions(); // Panggil logika tabrakan yang sudah diperbaiki
+        checkCollisions();
+    }
+
+    private void updateTimer() {
+        long elapsed = (System.currentTimeMillis() - startTime) / 1000;
+        timeLeft = TIME_LIMIT - (int) elapsed;
+
+        if (timeLeft <= 0) {
+            timeLeft = 0;
+            stopGame();
+        }
     }
 
     private void updateBalls() {
         Random rand = new Random();
         balls.removeIf(ball -> ball.getX() < -ball.getWidth() || ball.getX() > gameWidth);
 
-        if (rand.nextInt(100) < 2) {
-            int y = rand.nextInt(gameHeight / 2 - 50);
-            balls.add(new SkillBall(-40, y, rand.nextInt(3) + 1, gameWidth, gameHeight));
-        }
-        if (rand.nextInt(100) < 2) {
-            int y = rand.nextInt(gameHeight / 2 - 50) + gameHeight / 2;
-            balls.add(new SkillBall(gameWidth, y, -(rand.nextInt(3) + 1), gameWidth, gameHeight));
+        // Peluang 4% per frame untuk memunculkan bola baru
+        if (rand.nextInt(100) < 4) {
+            int y = rand.nextInt(gameHeight - 50); // Posisi Y acak
+            int velX = rand.nextBoolean() ? rand.nextInt(3) + 1 : -(rand.nextInt(3) + 1); // Arah acak
+            int x = velX > 0 ? -40 : gameWidth;
+
+            // Tentukan tipe bola yang akan muncul secara acak
+            SkillBall.BallType type;
+            int typeChance = rand.nextInt(100);
+            if (typeChance < 15) { // 15% kesempatan untuk bola penalti
+                type = SkillBall.BallType.PENALTY;
+            } else if (typeChance < 30) { // 15% kesempatan untuk bola bonus waktu
+                type = SkillBall.BallType.TIME_BONUS;
+            } else { // 70% kesempatan untuk bola normal
+                type = SkillBall.BallType.NORMAL;
+            }
+
+            balls.add(new SkillBall(type, x, y, velX, gameWidth, gameHeight));
         }
 
         for (SkillBall ball : balls) {
@@ -67,7 +102,6 @@ public class GameViewModel {
     }
 
     private void checkCollisions() {
-        // Cek tabrakan laso dengan bola (saat laso dilempar, bukan ditarik)
         if (lasso.isThrown() && !lasso.isRetracting() && lasso.getCaughtBall() == null) {
             for (SkillBall ball : balls) {
                 if (ball.getBounds().contains(lasso.getEnd())) {
@@ -78,29 +112,52 @@ public class GameViewModel {
             }
         }
 
-        // Cek jika bola berhasil ditarik penuh ke pemain
         if (lasso.getCaughtBall() != null && lasso.isFullyRetracted()) {
             SkillBall caughtBall = lasso.getCaughtBall();
-            score += caughtBall.getScore();
-            count++;
+
+            // Logika baru berdasarkan tipe bola
+            switch (caughtBall.getType()) {
+                case NORMAL:
+                    score += caughtBall.getScore();
+                    count++;
+                    break;
+                case PENALTY:
+                    score -= 50;
+                    if (score < 0)
+                        score = 0; // Skor tidak boleh negatif
+                    count--;
+                    if (count < 0)
+                        count = 0; // Count tidak boleh negatif
+                    break;
+                case TIME_BONUS:
+                    addTime(10); // Tambah 10 detik
+                    // Count tidak bertambah untuk bola bonus
+                    break;
+            }
+
             balls.remove(caughtBall);
-            lasso.reset(); // ViewModel yang memerintahkan laso untuk reset
+            lasso.reset();
         }
 
-        // BUG FIX: Reset laso jika gagal menangkap bola dan sudah ditarik penuh
         if (lasso.getCaughtBall() == null && lasso.isFullyRetracted()) {
             lasso.reset();
         }
     }
 
+    // Metode untuk menambah waktu
+    private void addTime(int seconds) {
+        this.startTime += seconds * 1000;
+    }
+
     private void resetGameState() {
-        // BUG FIX: Reset state game setiap kali permainan baru dimulai
         player.setX(gameWidth / 2);
         player.setY(gameHeight / 2);
         balls.clear();
         lasso.reset();
         this.score = 0;
         this.count = 0;
+        this.startTime = System.currentTimeMillis();
+        this.timeLeft = TIME_LIMIT;
     }
 
     public void processPlayer(String username) {
@@ -124,12 +181,11 @@ public class GameViewModel {
         }
     }
 
-    public void saveGame() {
+    private void saveGame() {
         if (this.currentUsername == null || this.currentUsername.trim().isEmpty())
             return;
         try {
-            // Hanya update jika ada skor atau count yang didapat
-            if (this.score > 0 || this.count > 0) {
+            if (this.score > 0 || this.count > 0) { // Hanya update jika ada perubahan positif
                 String updateQuery = "UPDATE thasil SET skor = skor + " + this.score + ", count = count + " + this.count
                         + " WHERE username = '" + this.currentUsername + "'";
                 db.createUpdate(updateQuery);
@@ -137,8 +193,6 @@ public class GameViewModel {
         } catch (Exception e) {
             e.printStackTrace();
         }
-        this.score = 0;
-        this.count = 0;
     }
 
     public void loadPlayers() {
@@ -155,15 +209,20 @@ public class GameViewModel {
         }
     }
 
+    public void handleGameEnd() {
+        saveGame();
+        loadPlayers();
+    }
+
     public void startGame() {
-        resetGameState(); // Panggil metode reset di sini
+        resetGameState();
         gameRunning = true;
     }
 
     public void stopGame() {
-        gameRunning = false;
-        saveGame();
-        loadPlayers();
+        if (gameRunning) {
+            gameRunning = false;
+        }
     }
 
     public void quitGame() {
@@ -198,5 +257,13 @@ public class GameViewModel {
 
     public int getCount() {
         return count;
+    }
+
+    public boolean isGameRunning() {
+        return gameRunning;
+    }
+
+    public int getTimeLeft() {
+        return timeLeft;
     }
 }
