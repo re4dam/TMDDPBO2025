@@ -18,7 +18,6 @@ public class GameView extends JFrame {
     private final int gameHeight = 600;
 
     public GameView() {
-        // ViewModel diinisialisasi di sini dan dikirim ke GamePanel
         this.viewModel = new GameViewModel(gameWidth, gameHeight);
 
         setTitle("Collect the Skill Balls");
@@ -27,7 +26,7 @@ public class GameView extends JFrame {
         setLocationRelativeTo(null);
 
         createMenuPanel();
-        gamePanel = new GamePanel(viewModel); // Inisialisasi GamePanel
+        gamePanel = new GamePanel(viewModel);
 
         mainPanel.add(menuPanel, "Menu");
         mainPanel.add(gamePanel, "Game");
@@ -65,7 +64,7 @@ public class GameView extends JFrame {
             if (username != null && !username.trim().isEmpty()) {
                 viewModel.startGame();
                 cardLayout.show(mainPanel, "Game");
-                gamePanel.startGameLoop(); // Memulai game loop panel
+                gamePanel.startGameLoop();
                 gamePanel.requestFocusInWindow();
             }
         });
@@ -73,10 +72,10 @@ public class GameView extends JFrame {
         quitButton.addActionListener(e -> viewModel.quitGame());
     }
 
-    // Panel internal untuk logika dan penggambaran game
     class GamePanel extends JPanel implements ActionListener {
         private GameViewModel vm;
         private Timer timer;
+        private boolean gameEndHandled = false; // Flag untuk mencegah handling berganda
 
         public GamePanel(GameViewModel vm) {
             this.vm = vm;
@@ -91,58 +90,56 @@ public class GameView extends JFrame {
 
         public void startGameLoop() {
             if (!timer.isRunning()) {
+                gameEndHandled = false; // Reset flag saat memulai game baru
                 timer.start();
             }
         }
 
         @Override
         public void actionPerformed(ActionEvent e) {
-            boolean wasRunning = vm.isGameRunning();
-            vm.updateGame();
-            repaint();
-
-            // Menjalankan operasi database di background thread
-            if (wasRunning && !vm.isGameRunning()) {
-                timer.stop(); // Hentikan game loop segera
-
-                // Gunakan SwingWorker untuk menjalankan tugas berat di background
-                new SwingWorker<Void, Void>() {
-                    @Override
-                    protected Void doInBackground() throws Exception {
-                        // Operasi ini berjalan di background, tidak akan membuat UI macet
-                        vm.handleGameEnd();
-                        return null;
-                    }
-
-                    @Override
-                    protected void done() {
-                        // **PERBAIKAN: Tampilkan popup untuk semua kondisi akhir permainan**
-                        String title;
-                        String message;
-
-                        // Tentukan pesan berdasarkan cara permainan berakhir
-                        if (vm.getTimeLeft() <= 0) {
-                            title = "Waktu Habis";
-                            message = "Waktu Habis! Skor Akhir Anda: " + vm.getScore();
-                        } else {
-                            title = "Permainan Dihentikan";
-                            message = "Permainan dihentikan. Skor Akhir Anda: " + vm.getScore();
-                        }
-
-                        JOptionPane.showMessageDialog(GamePanel.this, message, title, JOptionPane.INFORMATION_MESSAGE);
-
-                        // Pindah kembali ke menu utama setelah pengguna menutup popup
-                        cardLayout.show(mainPanel, "Menu");
-                    }
-                }.execute();
+            if (vm.isGameRunning()) {
+                vm.updateGame();
+                repaint();
+            } else if (!gameEndHandled) {
+                // Game sudah berhenti dan belum ditangani
+                handleGameEnd();
             }
+        }
+
+        private void handleGameEnd() {
+            gameEndHandled = true; // Set flag untuk mencegah pemanggilan berulang
+            timer.stop();
+
+            // Tampilkan kursor tunggu untuk feedback
+            setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+
+            new SwingWorker<Void, Void>() {
+                @Override
+                protected Void doInBackground() throws Exception {
+                    vm.handleGameEnd();
+                    return null;
+                }
+
+                @Override
+                protected void done() {
+                    // Kembalikan kursor dan lanjutkan alur
+                    setCursor(Cursor.getDefaultCursor());
+
+                    // Pesan dengan informasi waktu
+                    String title = "Waktu Habis!";
+                    String message = "Waktu bermain telah habis!\nSkor Akhir Anda: " + vm.getScore() +
+                            "\nJumlah Bola Tertangkap: " + vm.getCount();
+
+                    JOptionPane.showMessageDialog(GamePanel.this, message, title, JOptionPane.INFORMATION_MESSAGE);
+                    cardLayout.show(mainPanel, "Menu");
+                }
+            }.execute();
         }
 
         @Override
         protected void paintComponent(Graphics g) {
             super.paintComponent(g);
 
-            // Gambar semua objek game
             vm.getPlayer().draw(g);
             vm.getLasso().draw(g);
             for (SkillBall ball : vm.getBalls()) {
@@ -155,17 +152,21 @@ public class GameView extends JFrame {
         private void drawUI(Graphics g) {
             // Gambar keranjang skor
             g.setColor(new Color(210, 180, 140));
-            g.fillRect(gameWidth - 160, 10, 150, 70);
+            g.fillRect(gameWidth - 160, 10, 150, 100);
             g.setColor(Color.BLACK);
-            g.drawRect(gameWidth - 160, 10, 150, 70);
+            g.drawRect(gameWidth - 160, 10, 150, 100);
             g.setFont(new Font("Arial", Font.BOLD, 16));
             g.drawString("Score: " + vm.getScore(), gameWidth - 150, 35);
-            g.drawString("Count: " + vm.getCount(), gameWidth - 150, 65);
+            g.drawString("Count: " + vm.getCount(), gameWidth - 150, 55);
 
-            // Gambar timer
-            g.setFont(new Font("Arial", Font.BOLD, 24));
-            g.setColor(Color.WHITE);
-            g.drawString("Waktu: " + vm.getTimeLeft(), 20, 35);
+            // Tampilan timer
+            int remainingTime = vm.getRemainingTime();
+            if (vm.isTimeAlmostUp()) {
+                g.setColor(Color.RED);
+            } else {
+                g.setColor(Color.BLACK);
+            }
+            g.drawString("Time: " + remainingTime + "s", gameWidth - 150, 85);
         }
 
         private class KeyHandler extends KeyAdapter {
@@ -182,7 +183,7 @@ public class GameView extends JFrame {
                     if (key == KeyEvent.VK_RIGHT)
                         vm.getPlayer().moveRight();
                     if (key == KeyEvent.VK_SPACE) {
-                        vm.stopGame(); // Hanya mengubah state, tidak memblokir UI
+                        vm.stopGame(); // Ini akan mengubah gameRunning menjadi false
                     }
                 }
             }

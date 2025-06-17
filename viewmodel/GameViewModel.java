@@ -24,10 +24,9 @@ public class GameViewModel {
     private final int gameWidth;
     private final int gameHeight;
 
-    // Fitur Time Trial
-    private static final int TIME_LIMIT = 60; // Batas waktu 60 detik
-    private long startTime;
-    private int timeLeft;
+    // Timer game
+    private long gameStartTime;
+    private static final int GAME_DURATION = 30000; // 30 detik dalam milliseconds
 
     public GameViewModel(int gameWidth, int gameHeight) {
         this.gameWidth = gameWidth;
@@ -54,7 +53,12 @@ public class GameViewModel {
         if (!gameRunning)
             return;
 
-        updateTimer();
+        // Cek apakah waktu sudah habis
+        if (System.currentTimeMillis() - gameStartTime >= GAME_DURATION) {
+            gameRunning = false;
+            return;
+        }
+
         player.update();
         lasso.setStart(player.getX() + player.getWidth() / 2, player.getY() + player.getHeight() / 2);
         lasso.update();
@@ -62,34 +66,21 @@ public class GameViewModel {
         checkCollisions();
     }
 
-    private void updateTimer() {
-        long elapsed = (System.currentTimeMillis() - startTime) / 1000;
-        timeLeft = TIME_LIMIT - (int) elapsed;
-
-        if (timeLeft <= 0) {
-            timeLeft = 0;
-            stopGame();
-        }
-    }
-
     private void updateBalls() {
         Random rand = new Random();
         balls.removeIf(ball -> ball.getX() < -ball.getWidth() || ball.getX() > gameWidth);
 
-        // Peluang 4% per frame untuk memunculkan bola baru
+        // Peluang untuk memunculkan bola baru
         if (rand.nextInt(100) < 4) {
-            int y = rand.nextInt(gameHeight - 50); // Posisi Y acak
-            int velX = rand.nextBoolean() ? rand.nextInt(3) + 1 : -(rand.nextInt(3) + 1); // Arah acak
+            int y = rand.nextInt(gameHeight - 50);
+            int velX = rand.nextBoolean() ? rand.nextInt(3) + 1 : -(rand.nextInt(3) + 1);
             int x = velX > 0 ? -40 : gameWidth;
 
-            // Tentukan tipe bola yang akan muncul secara acak
+            // Tentukan tipe bola (Normal atau Penalti)
             SkillBall.BallType type;
-            int typeChance = rand.nextInt(100);
-            if (typeChance < 15) { // 15% kesempatan untuk bola penalti
+            if (rand.nextInt(100) < 20) { // 20% kesempatan untuk bola penalti
                 type = SkillBall.BallType.PENALTY;
-            } else if (typeChance < 30) { // 15% kesempatan untuk bola bonus waktu
-                type = SkillBall.BallType.TIME_BONUS;
-            } else { // 70% kesempatan untuk bola normal
+            } else { // 80% kesempatan untuk bola normal
                 type = SkillBall.BallType.NORMAL;
             }
 
@@ -115,7 +106,6 @@ public class GameViewModel {
         if (lasso.getCaughtBall() != null && lasso.isFullyRetracted()) {
             SkillBall caughtBall = lasso.getCaughtBall();
 
-            // Logika baru berdasarkan tipe bola
             switch (caughtBall.getType()) {
                 case NORMAL:
                     score += caughtBall.getScore();
@@ -124,14 +114,10 @@ public class GameViewModel {
                 case PENALTY:
                     score -= 50;
                     if (score < 0)
-                        score = 0; // Skor tidak boleh negatif
+                        score = 0;
                     count--;
                     if (count < 0)
-                        count = 0; // Count tidak boleh negatif
-                    break;
-                case TIME_BONUS:
-                    addTime(10); // Tambah 10 detik
-                    // Count tidak bertambah untuk bola bonus
+                        count = 0;
                     break;
             }
 
@@ -144,11 +130,6 @@ public class GameViewModel {
         }
     }
 
-    // Metode untuk menambah waktu
-    private void addTime(int seconds) {
-        this.startTime += seconds * 1000;
-    }
-
     private void resetGameState() {
         player.setX(gameWidth / 2);
         player.setY(gameHeight / 2);
@@ -156,8 +137,6 @@ public class GameViewModel {
         lasso.reset();
         this.score = 0;
         this.count = 0;
-        this.startTime = System.currentTimeMillis();
-        this.timeLeft = TIME_LIMIT;
     }
 
     public void processPlayer(String username) {
@@ -185,7 +164,7 @@ public class GameViewModel {
         if (this.currentUsername == null || this.currentUsername.trim().isEmpty())
             return;
         try {
-            if (this.score > 0 || this.count > 0) { // Hanya update jika ada perubahan positif
+            if (this.score > 0 || this.count > 0) {
                 String updateQuery = "UPDATE thasil SET skor = skor + " + this.score + ", count = count + " + this.count
                         + " WHERE username = '" + this.currentUsername + "'";
                 db.createUpdate(updateQuery);
@@ -216,6 +195,7 @@ public class GameViewModel {
 
     public void startGame() {
         resetGameState();
+        gameStartTime = System.currentTimeMillis(); // Set waktu mulai game
         gameRunning = true;
     }
 
@@ -233,6 +213,20 @@ public class GameViewModel {
             e.printStackTrace();
         }
         System.exit(0);
+    }
+
+    // Method untuk mendapatkan sisa waktu
+    public int getRemainingTime() {
+        if (!gameRunning)
+            return 0;
+        long elapsed = System.currentTimeMillis() - gameStartTime;
+        int remaining = (int) ((GAME_DURATION - elapsed) / 1000);
+        return Math.max(0, remaining);
+    }
+
+    // Method untuk cek apakah waktu hampir habis
+    public boolean isTimeAlmostUp() {
+        return getRemainingTime() <= 5;
     }
 
     public PlayerCharacter getPlayer() {
@@ -261,9 +255,5 @@ public class GameViewModel {
 
     public boolean isGameRunning() {
         return gameRunning;
-    }
-
-    public int getTimeLeft() {
-        return timeLeft;
     }
 }
