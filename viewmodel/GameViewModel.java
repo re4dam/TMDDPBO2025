@@ -59,7 +59,7 @@ public class GameViewModel {
             return;
         }
 
-        player.update();
+        player.update(gameWidth, gameHeight);
         lasso.setStart(player.getX() + player.getWidth() / 2, player.getY() + player.getHeight() / 2);
         lasso.update();
         updateBalls();
@@ -70,18 +70,23 @@ public class GameViewModel {
         Random rand = new Random();
         balls.removeIf(ball -> ball.getX() < -ball.getWidth() || ball.getX() > gameWidth);
 
-        // Peluang untuk memunculkan bola baru
-        if (rand.nextInt(100) < 4) {
+        // Peluang untuk memunculkan objek baru
+        if (rand.nextInt(100) < 4) { // Tingkat kemunculan, bisa disesuaikan
             int y = rand.nextInt(gameHeight - 50);
             int velX = rand.nextBoolean() ? rand.nextInt(3) + 1 : -(rand.nextInt(3) + 1);
             int x = velX > 0 ? -40 : gameWidth;
 
-            // Tentukan tipe bola (Normal atau Penalti)
             SkillBall.BallType type;
-            if (rand.nextInt(100) < 20) { // 20% kesempatan untuk bola penalti
+            int chance = rand.nextInt(100);
+            // Atur probabilitas kemunculan berdasarkan angka acak
+            if (chance < 10) { // 10% kesempatan untuk tikus lari (0-9)
+                type = SkillBall.BallType.NORMAL_RUN;
+            } else if (chance < 30) { // 20% kesempatan untuk bola waktu (10-29)
+                type = SkillBall.BallType.TIME_BONUS;
+            } else if (chance < 60) { // 30% kesempatan untuk bola negatif (30-59)
                 type = SkillBall.BallType.PENALTY;
-            } else { // 80% kesempatan untuk bola normal
-                type = SkillBall.BallType.NORMAL;
+            } else { // 40% kesempatan untuk bola biasa (60-99)
+                type = SkillBall.BallType.NORMAL_IDLE;
             }
 
             balls.add(new SkillBall(type, x, y, velX, gameWidth, gameHeight));
@@ -107,7 +112,8 @@ public class GameViewModel {
             SkillBall caughtBall = lasso.getCaughtBall();
 
             switch (caughtBall.getType()) {
-                case NORMAL:
+                case NORMAL_IDLE:
+                case NORMAL_RUN:
                     score += caughtBall.getScore();
                     count++;
                     break;
@@ -118,6 +124,9 @@ public class GameViewModel {
                     count--;
                     if (count < 0)
                         count = 0;
+                    break;
+                case TIME_BONUS:
+                    gameStartTime += 10000;
                     break;
             }
 
