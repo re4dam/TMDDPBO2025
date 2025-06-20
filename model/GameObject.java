@@ -1,16 +1,31 @@
+/*
+ * Saya Zaki Adam dengan NIM 2304934 mengerjakan Tugas Masa Depan Desain dan Pemrograman Berorientasi Objek C2 
+ * untuk keberkahan-Nya maka dari itu tidak melakukan kecurangan seperti yang telah dispesifikasikan.
+ */
 package model;
 
 import java.awt.Graphics;
 import java.awt.Rectangle;
 
 /**
- * Kelas abstrak sebagai dasar untuk semua objek dalam game.
- * Menyimpan posisi dan dimensi.
+ * Kelas abstrak GameObject berfungsi sebagai kerangka dasar untuk semua objek
+ * yang ada di dalam game. Setiap objek game akan memiliki posisi (x, y) dan
+ * dimensi (lebar, tinggi).
  */
 public abstract class GameObject {
-    protected int x, y; // Posisi
-    protected int width, height; // Dimensi
+    // Koordinat posisi x dan y dari objek.
+    protected int x, y;
+    // Dimensi lebar dan tinggi dari objek.
+    protected int width, height;
 
+    /**
+     * Konstruktor untuk membuat GameObject baru.
+     *
+     * @param x      Posisi awal pada sumbu x.
+     * @param y      Posisi awal pada sumbu y.
+     * @param width  Lebar objek.
+     * @param height Tinggi objek.
+     */
     public GameObject(int x, int y, int width, int height) {
         this.x = x;
         this.y = y;
@@ -18,7 +33,8 @@ public abstract class GameObject {
         this.height = height;
     }
 
-    // Getter dan Setter
+    // --- GETTER DAN SETTER ---
+
     public int getX() {
         return x;
     }
@@ -43,10 +59,20 @@ public abstract class GameObject {
         return height;
     }
 
-    // Metode abstrak untuk menggambar objek
+    /**
+     * Metode abstrak untuk menggambar objek ke layar.
+     * Implementasi spesifik akan ditentukan oleh subkelas.
+     *
+     * @param g Objek Graphics yang digunakan untuk menggambar.
+     */
     public abstract void draw(Graphics g);
 
-    // Mendapatkan kotak pembatas untuk deteksi tabrakan
+    /**
+     * Mendapatkan batas-batas (bounding box) dari objek sebagai Rectangle.
+     * Berguna untuk deteksi tabrakan.
+     *
+     * @return Rectangle yang merepresentasikan batas-batas objek.
+     */
     public Rectangle getBounds() {
         return new Rectangle(x, y, width, height);
     }

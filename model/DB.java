@@ -1,91 +1,111 @@
 /*
- * Filename : DB.java
- * Programmer : Zaki Adam
+ * Saya Zaki Adam dengan NIM 2304934 mengerjakan Tugas Masa Depan Desain dan Pemrograman Berorientasi Objek C2 
+ * untuk keberkahan-Nya maka dari itu tidak melakukan kecurangan seperti yang telah dispesifikasikan.
  */
+package model;
 
-package model; // package model/kelas yang mengakses basis data
-
-// import konektor
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.ResultSet;
 
+/**
+ * Kelas DB bertanggung jawab untuk mengelola koneksi dan operasi database.
+ * Ini menyediakan metode untuk membuat kueri, memperbarui data, dan mengelola sumber daya koneksi.
+ */
 public class DB {
+    // Alamat koneksi ke database MySQL.
     private String ConAddress = "jdbc:mysql://localhost:3306/tmd_db?user=root&password=";
+    // Objek Statement untuk mengeksekusi kueri SQL.
     private Statement stmt = null;
+    // Objek ResultSet untuk menampung hasil dari kueri SQL.
     private ResultSet rs = null;
+    // Objek Connection untuk koneksi ke database.
     private Connection conn = null;
 
+    /**
+     * Konstruktor untuk kelas DB.
+     * Menginisialisasi driver MySQL dan membuat koneksi ke database.
+     *
+     * @throws Exception jika terjadi kesalahan umum.
+     * @throws SQLException jika terjadi kesalahan akses database.
+     */
     public DB() throws Exception, SQLException {
         try {
-            // membuat driver MySQL
+            // Memuat dan mendaftarkan driver JDBC MySQL.
             Class.forName("com.mysql.jdbc.Driver").newInstance();
-            // membuat koneksi MySQL dan basis data
+            // Membuat koneksi ke database menggunakan alamat koneksi.
             conn = DriverManager.getConnection(ConAddress);
+            // Mengatur tingkat isolasi transaksi untuk membaca data yang belum di-commit.
             conn.setTransactionIsolation(conn.TRANSACTION_READ_UNCOMMITTED);
         } catch (SQLException es) {
-            // mengeluarkan pesan error jika koneksi gagal
+            // Melemparkan kembali SQLException jika koneksi gagal.
             throw es;
         }
     }
 
+    /**
+     * Mengeksekusi kueri SQL SELECT.
+     *
+     * @param Query String kueri SQL yang akan dieksekusi.
+     * @throws Exception jika terjadi kesalahan umum.
+     * @throws SQLException jika terjadi kesalahan saat eksekusi kueri.
+     */
     public void createQuery(String Query) throws Exception, SQLException {
-        /*
-         * Method createQuery
-         * Mengeksekusi query tanpa mengubah isi data
-         * menerima masukan berupa string query
-         */
         try {
             stmt = conn.createStatement();
-            // eksekusi query
+            // Mengeksekusi kueri dan menyimpan hasilnya di ResultSet.
             rs = stmt.executeQuery(Query);
             if (stmt.execute(Query)) {
-                // ambil hasil query
                 rs = stmt.getResultSet();
             }
         } catch (SQLException es) {
-            // eksepsi jika query gagal dieksekusi
+            // Melemparkan kembali SQLException jika kueri gagal.
             throw es;
         }
     }
 
+    /**
+     * Mengeksekusi kueri SQL INSERT, UPDATE, atau DELETE.
+     *
+     * @param Query String kueri SQL yang akan dieksekusi.
+     * @throws Exception jika terjadi kesalahan umum.
+     * @throws SQLException jika terjadi kesalahan saat eksekusi kueri.
+     */
     public void createUpdate(String Query) throws Exception, SQLException {
-        /*
-         * method createQuery
-         * Mengeksekusi query yang mengubah isi data (insert, update, delete)
-         * menerima masukan berupa string query
-         */
         try {
             stmt = conn.createStatement();
-            // eksekusi query
+            // Mengeksekusi kueri pembaruan.
             int hasil = stmt.executeUpdate(Query);
         } catch (SQLException es) {
-            // eksepsi jika query gagal dieksekusi
+            // Melemparkan kembali SQLException jika kueri gagal.
             throw es;
         }
     }
 
+    /**
+     * Mengembalikan hasil dari kueri SELECT.
+     *
+     * @return ResultSet yang berisi data hasil kueri.
+     * @throws Exception jika terjadi kesalahan saat mengambil hasil.
+     */
     public ResultSet getResult() throws Exception {
-        /*
-         * Method getResult
-         * Memberikan hasil query
-         */
         ResultSet Temp = null;
         try {
             return rs;
         } catch (Exception es) {
-            // eksepsi jika hasil tidak dapat dikembalikan
             return Temp;
         }
     }
 
+    /**
+     * Menutup ResultSet dan Statement setelah digunakan.
+     *
+     * @throws SQLException jika terjadi kesalahan saat menutup sumber daya.
+     * @throws Exception jika terjadi kesalahan umum.
+     */
     public void closeResult() throws SQLException, Exception {
-        /*
-         * Method closeResult
-         * Menutup hubungan koneksi dari eksekusi query
-         */
         if (rs != null) {
             try {
                 rs.close();
@@ -104,11 +124,13 @@ public class DB {
         }
     }
 
+    /**
+     * Menutup koneksi database.
+     *
+     * @throws SQLException jika terjadi kesalahan saat menutup koneksi.
+     * @throws Exception jika terjadi kesalahan umum.
+     */
     public void closeConnection() throws SQLException, Exception {
-        /*
-         * Method closeConnection
-         * menutup hubungan dengan MySQL dan basis data
-         */
         if (conn != null) {
             try {
                 conn.close();

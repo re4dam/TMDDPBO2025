@@ -1,38 +1,58 @@
+/*
+ * Saya Zaki Adam dengan NIM 2304934 mengerjakan Tugas Masa Depan Desain dan Pemrograman Berorientasi Objek C2 
+ * untuk keberkahan-Nya maka dari itu tidak melakukan kecurangan seperti yang telah dispesifikasikan.
+ */
 package model;
 
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.util.Random;
-
 import java.awt.image.BufferedImage;
 import javax.imageio.ImageIO;
 import java.io.IOException;
 
+/**
+ * Kelas SkillBall merepresentasikan bola-bola (objek) yang bisa ditangkap oleh
+ * pemain.
+ * Setiap bola memiliki tipe, skor, dan perilaku yang berbeda.
+ */
 public class SkillBall extends GameObject {
 
-    // Enum untuk mendefinisikan tipe bola
+    /**
+     * Enum untuk mendefinisikan tipe-tipe bola yang ada dalam game.
+     */
     public enum BallType {
-        NORMAL_IDLE,
-        NORMAL_RUN,
-        PENALTY,
-        TIME_BONUS
+        NORMAL_IDLE, // Tikus diam
+        NORMAL_RUN, // Tikus berlari
+        PENALTY, // Bola penalti (bom)
+        TIME_BONUS // Bola bonus waktu (susu)
     }
 
     private BallType type;
     private int score;
-    private int velX;
-    // private Color color;
+    private int velX; // Kecepatan horizontal
     private BufferedImage ballImage;
-    private String displayText;
+    private String displayText; // Teks yang ditampilkan pada bola (skor/bonus)
 
+    /**
+     * Konstruktor untuk membuat SkillBall baru.
+     *
+     * @param type   Tipe bola (dari enum BallType).
+     * @param x      Posisi awal x.
+     * @param y      Posisi awal y.
+     * @param velX   Kecepatan horizontal.
+     * @param width  Lebar bola.
+     * @param height Tinggi bola.
+     */
     public SkillBall(BallType type, int x, int y, int velX, int width, int height) {
-        super(x, y, width, height); // Sesuaikan ukuran
+        super(x, y, width, height);
         this.type = type;
         this.velX = velX;
         Random rand = new Random();
         String imagePath = "";
 
+        // Menentukan properti bola berdasarkan tipenya.
         switch (type) {
             case PENALTY:
                 this.width = 50;
@@ -41,14 +61,14 @@ public class SkillBall extends GameObject {
                 imagePath = "/assets/character/dynamite.png";
                 this.displayText = "-50";
                 break;
-            case NORMAL_IDLE: // Tikus Santai
+            case NORMAL_IDLE:
                 this.width = 60;
                 this.height = 60;
                 this.score = rand.nextInt(26) + 25; // Skor 25-50
                 imagePath = "/assets/character/mouse_idle-1.png";
                 this.displayText = String.valueOf(this.score);
                 break;
-            case NORMAL_RUN: // Tikus Lari
+            case NORMAL_RUN:
                 this.width = 60;
                 this.height = 60;
                 this.score = rand.nextInt(50) + 51; // Skor 51-100
@@ -59,7 +79,7 @@ public class SkillBall extends GameObject {
                 this.width = 50;
                 this.height = 50;
                 this.score = 0;
-                imagePath = "/assets/character/susu.png"; // Jika Anda punya aset susu
+                imagePath = "/assets/character/susu.png";
                 this.displayText = "+10s";
                 break;
         }
@@ -74,43 +94,43 @@ public class SkillBall extends GameObject {
         }
     }
 
+    /**
+     * Memperbarui posisi bola berdasarkan kecepatannya.
+     */
     public void update() {
         x += velX;
     }
 
+    /**
+     * Menggambar bola ke layar.
+     * Bola akan dibalik secara horizontal jika bergerak ke kiri.
+     *
+     * @param g Objek Graphics untuk menggambar.
+     */
     @Override
     public void draw(Graphics g) {
         if (ballImage != null) {
-            // Cek arah pergerakan horizontal (velX)
             if (this.velX > 0) {
-                // Jika bergerak ke kanan, gambar normal (aset asli menghadap kanan)
+                // Bergerak ke kanan, gambar normal.
                 g.drawImage(ballImage, x, y, width, height, null);
             } else {
-                // Jika bergerak ke kiri, gambar dibalik secara horizontal
-                // Caranya adalah dengan "membalik" koordinat tujuan x1 dan x2
-                g.drawImage(ballImage,
-                        x + width, // Koordinat x tujuan mulai dari kanan
-                        y,
-                        x, // Koordinat x tujuan berakhir di kiri
-                        y + height,
-                        0, 0, // Ambil seluruh area gambar sumber
-                        ballImage.getWidth(),
-                        ballImage.getHeight(),
+                // Bergerak ke kiri, gambar dibalik.
+                g.drawImage(ballImage, x + width, y, x, y + height, 0, 0, ballImage.getWidth(), ballImage.getHeight(),
                         null);
             }
         } else {
-            // Fallback jika gambar gagal
             g.setColor(Color.GRAY);
             g.fillOval(x, y, width, height);
         }
 
-        // Tetap gambar skornya agar jelas
+        // Menggambar teks (skor/bonus) di tengah bola.
         g.setColor(Color.WHITE);
         g.setFont(new Font("Arial", Font.BOLD, 14));
         int strWidth = g.getFontMetrics().stringWidth(displayText);
         g.drawString(displayText, x + (width - strWidth) / 2, y + height / 2 + 5);
     }
 
+    // --- GETTER ---
     public int getScore() {
         return score;
     }
