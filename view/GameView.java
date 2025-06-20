@@ -1,18 +1,56 @@
+
 /*
  * Saya Zaki Adam dengan NIM 2304934 mengerjakan Tugas Masa Depan Desain dan Pemrograman Berorientasi Objek C2 
  * untuk keberkahan-Nya maka dari itu tidak melakukan kecurangan seperti yang telah dispesifikasikan.
+ * Aamiin.
  */
 package view;
 
 import viewmodel.GameViewModel;
-import javax.swing.*;
-import java.awt.*;
-import java.awt.event.*;
+
+// Import spesifik untuk Java AWT (Abstract Window Toolkit)
+import java.awt.BorderLayout;
+import java.awt.CardLayout;
+import java.awt.Color;
+import java.awt.Cursor;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
-import javax.imageio.ImageIO;
+
+// Import spesifik untuk I/O dan URL
 import java.io.IOException;
-import javax.sound.sampled.*;
 import java.net.URL;
+
+// Import spesifik untuk Java Swing
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.SwingConstants;
+import javax.swing.SwingWorker;
+import javax.swing.Timer;
+
+// Import spesifik untuk ImageIO
+import javax.imageio.ImageIO;
+
+// Import spesifik untuk Audio
+import javax.sound.sampled.AudioInputStream;
+import javax.sound.sampled.AudioSystem;
+import javax.sound.sampled.Clip;
+import javax.sound.sampled.LineUnavailableException;
+import javax.sound.sampled.UnsupportedAudioFileException;
 
 /**
  * GameView adalah kelas utama untuk tampilan (view) dari aplikasi.

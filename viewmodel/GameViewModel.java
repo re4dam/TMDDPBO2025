@@ -1,10 +1,18 @@
+
 /*
  * Saya Zaki Adam dengan NIM 2304934 mengerjakan Tugas Masa Depan Desain dan Pemrograman Berorientasi Objek C2 
  * untuk keberkahan-Nya maka dari itu tidak melakukan kecurangan seperti yang telah dispesifikasikan.
+ * Aamiin.
  */
 package viewmodel;
 
-import model.*;
+// Import spesifik dari paket model
+import model.DB;
+import model.Lasso;
+import model.PlayerCharacter;
+import model.SkillBall;
+
+// Import spesifik dari paket lainnya
 import javax.swing.table.DefaultTableModel;
 import java.sql.ResultSet;
 import java.util.ArrayList;
